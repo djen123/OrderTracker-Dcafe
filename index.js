@@ -1,41 +1,35 @@
-    let basket = [];
+let basket = [];
 let cancelledOrders = {};
-  const basketItems = document.getElementById("basketItems");
+const basketItems = document.getElementById("basketItems");
 const totalPriceEl = document.getElementById("totalPrice");
 const checkoutBtn = document.getElementById("checkoutBtn");
 
+// ---------- Basket
+
 document.querySelectorAll(".addBtn").forEach(btn => {
   btn.addEventListener("click", () => {
-  const name = btn.dataset.name;
+    const name = btn.dataset.name;
     const price = Number(btn.dataset.price);
 
     const existing = basket.find(item => item.name === name);
-
     if (existing) {
       existing.qty++;
-    }   else {
+    } else {
       basket.push({ name, price, qty: 1 });
     }
-
     updateBasket();
   });
 });
 
-    function updateBasket() {
+function updateBasket() {
   basketItems.innerHTML = "";
-    let total = 0;
+  let total = 0;
 
   basket.forEach(item => {
     total += item.price * item.qty;
-
     const row = document.createElement("div");
-    row.classList.add("d-flex", "justify-content-between", "align-items-center", "mb-2");
-
-    row.innerHTML = `
-      <span>${item.name} (x${item.qty})</span>
-      <strong>£${item.price * item.qty}</strong>
-    `;
-
+    row.classList.add("d-flex", "justify-content-between", "mb-1");
+    row.innerHTML = `<span>${item.name} (x${item.qty})</span><strong>£${item.price * item.qty}</strong>`;
     basketItems.appendChild(row);
   });
 
@@ -43,143 +37,155 @@ document.querySelectorAll(".addBtn").forEach(btn => {
   checkoutBtn.disabled = total === 0;
 }
 
-/* ---------------- ORDER TRACKING SYSTEM ---------------- */
+// ---------- Order tracking 
 
 let orderNo = 0;
 
-const orderBeingPrepared = (orderNo) => new Promise(resolve => {
+const orderBeingPrepared = (n) => new Promise(resolve => {
   setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = "./assets/process.png";
-  document.getElementById(`order-status-text-${orderNo}`).innerText = 'Preparing  your order';
-    resolve(orderNo);
+    if (cancelledOrders[n]) return resolve(n);
+    document.getElementById(`order-status-img-${n}`).src = "assets/process.png";
+    document.getElementById(`order-status-text-${n}`).innerText = "Preparing your order";
+    resolve(n);
   }, 2000);
 });
 
-const orderPrepared = (orderNo) => new Promise(resolve => {
+const orderPrepared = (n) => new Promise(resolve => {
   setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = './assets/like.png';
-    document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order ready';
-    resolve(orderNo);
-  }, 10000);
-});
-
-const orderHandedOver = (orderNo) => new Promise(resolve => {
-  setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = './assets/positive-vote.png';
-    document.getElementById(`order-status-text-${orderNo}`).innerText = 'Handed to the driver';
-    resolve(orderNo);
-  }, 5000);
-});
-
-const orderOnTheWay = (orderNo) => new Promise(resolve => {
-  setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = './assets/fast-delivery.png';
-    document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order is on the way';
-    resolve(orderNo);
+    if (cancelledOrders[n]) return resolve(n);
+    document.getElementById(`order-status-img-${n}`).src = "assets/positive-vote.png";
+    document.getElementById(`order-status-text-${n}`).innerText = "Order ready";
+    resolve(n);
   }, 3000);
 });
 
-const orderReachedDestination = (orderNo) => new Promise(resolve => {
+const orderdelivery = (n) => new Promise(resolve => {
   setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = 'assets/like.png';
-    document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order has reached your destination';
-    resolve(orderNo);
-  }, 8000);
+    if (cancelledOrders[n]) return resolve(n);
+    document.getElementById(`order-status-img-${n}`).src = "assets/fast-delivery.png";
+    document.getElementById(`order-status-text-${n}`).innerText = "Order on its way";
+    resolve(n);
+  }, 3000);
 });
 
-const orderDelivered = (orderNo) => new Promise(resolve => {
+const orderDelivered = (n) => new Promise(resolve => {
   setTimeout(() => {
-     if (cancelledOrders[orderNo]) return resolve(orderNo);
-    document.getElementById(`order-status-img-${orderNo}`).src = 'assets/check.png';
-    document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order delivered to you!Enjoy';
-    resolve(orderNo);
+    if (cancelledOrders[n]) return resolve(n);
+    document.getElementById(`order-status-img-${n}`).src = "assets/check.png";
+    document.getElementById(`order-status-text-${n}`).innerText = "Order delivered! enjoy";
+    resolve(n);
   }, 4000);
 });
+
+/* --------------- Checkout ---------- */
 
 checkoutBtn.addEventListener("click", () => {
   if (basket.length === 0) return;
 
-  placeOrder();
+  let orderTotal = 0;
+  for (let i = 0; i < basket.length; i++) {
+    orderTotal += basket[i].price * basket[i].qty;
+  }
+
+  placeOrder(orderTotal);
   basket = [];
   updateBasket();
 });
 
-function placeOrder() {
+/* --------------- Place order ---------- */
+
+function placeOrder(orderTotal) {
   orderNo++;
-  createOrderCard();
+  const currentOrderNo = orderNo; // freeze this order number
+  createOrderCard(currentOrderNo, orderTotal);
 
-  document.getElementById(`order-status-img-${orderNo}`).src = 'assets/like.png';
-  document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order confirmed';
+  document.getElementById(`order-status-img-${currentOrderNo}`).src = "assets/like.png";
+  document.getElementById(`order-status-text-${currentOrderNo}`).innerText = "Order confirmed";
 
-  orderBeingPrepared(orderNo)
+  orderBeingPrepared(currentOrderNo)
     .then(orderPrepared)
-    .then(orderHandedOver)
-    .then(orderOnTheWay)
-    .then(orderReachedDestination)
     .then(orderDelivered)
-    .then(() => console.log(`Order ID 2026050000${orderNo} processed!`));
+    .then((finalOrderNo) => {
+      const btn = document.getElementById(`cancel-btn-${finalOrderNo}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.remove("btn-danger");
+        btn.classList.add("btn-secondary");
+        btn.innerText = "Completed";
+      }
+      console.log("Order finished:", finalOrderNo);
+    });
 }
 
-function createOrderCard() {
-  const orderList = document.getElementById('order-list');
+/* ------------- Create order card ---------- */
 
-  const colDiv = document.createElement('div');
-  colDiv.classList.add('col-md-4', 'mt-4');
+function createOrderCard(n, orderTotal) {
+  const orderList = document.getElementById("order-list");
 
-  const cardDiv = document.createElement('div');
-  cardDiv.classList.add('card', 'text-center');
+  const colDiv = document.createElement("div");
+  colDiv.classList.add("col-md-4", "mt-3");
 
-  const cardHeaderDiv = document.createElement('div');
-  cardHeaderDiv.classList.add('card-header');
-  cardHeaderDiv.innerText = `Order ID: 2026050000${orderNo}`;
+  const cardDiv = document.createElement("div");
+  cardDiv.classList.add("card", "text-center", "p-2");
 
-  const cardBodyDiv = document.createElement('div');
-  cardBodyDiv.classList.add('card-body');
+  const header = document.createElement("div");
+  header.classList.add("card-header");
+  header.innerText = `Order ID: 2026050000${n}`;
 
-  const statusImg = document.createElement('img');
-  statusImg.id = `order-status-img-${orderNo}`;
-  statusImg.src = 'assets/order-confirmed.gif';
-  statusImg.style.width = '120px';
-  statusImg.classList.add('mb-3');
-// status text 
-  const statusText = document.createElement('p');
-  statusText.id = `order-status-text-${orderNo}`;
-  statusText.innerText = 'Order confirmed';
-//cancel button
-const cancelBtn = document.createElement('button');
-cancelBtn.classList.add('btn', 'btn-danger', 'w-100', 'mt-2');
-cancelBtn.innerText = 'Cancel Order';
+  const body = document.createElement("div");
+  body.classList.add("card-body");
 
-cancelBtn.addEventListener('click', () => cancelOrder(orderNo));
+  const img = document.createElement("img");
+  img.id = `order-status-img-${n}`;
+  img.src = "assets/like.png";
+  img.classList.add("mb-2");
+  img.style.width = "100px"
 
-  cardBodyDiv.appendChild(statusImg);
-  cardBodyDiv.appendChild(statusText);
-  cardBodyDiv.appendChild(cancelBtn);
+  const status = document.createElement("p");
+  status.id = `order-status-text-${n}`;
+  status.innerText = "Order confirmed";
 
-  const cardFooterDiv = document.createElement('div');
-  cardFooterDiv.classList.add('card-footer', 'text-body-secondary');
-  cardFooterDiv.innerText = new Date().toLocaleString();
+  const totalText = document.createElement("p");
+  totalText.classList.add("fw-bold");
+  totalText.innerText = `Total: £${orderTotal}`;
 
-  cardDiv.appendChild(cardHeaderDiv);
-  cardDiv.appendChild(cardBodyDiv);
-  cardDiv.appendChild(cardFooterDiv);
+  const cancelBtn = document.createElement("button");
+  cancelBtn.classList.add("btn", "btn-danger", "w-100", "mt-2");
+  cancelBtn.id = `cancel-btn-${n}`;
+  cancelBtn.innerText = "Cancel Order";
+  cancelBtn.addEventListener("click", () => cancelOrder(n));
+
+  body.appendChild(img);
+  body.appendChild(status);
+  body.appendChild(totalText);
+  body.appendChild(cancelBtn);
+
+  const footer = document.createElement("div");
+  footer.classList.add("card-footer", "text-body-secondary");
+  footer.innerText = new Date().toLocaleString();
+
+  cardDiv.appendChild(header);
+  cardDiv.appendChild(body);
+  cardDiv.appendChild(footer);
 
   colDiv.appendChild(cardDiv);
   orderList.appendChild(colDiv);
 }
 
+//--------------Cancel 
 
-//cancel function 
-function cancelOrder(orderNo) {
-  cancelledOrders[orderNo] = true;
+function cancelOrder(n) {
+  cancelledOrders[n] = true;
+  document.getElementById(`order-status-img-${n}`).src = "assets/cancelled.png";
+  document.getElementById(`order-status-text-${n}`).innerText = "Order cancelled";
 
-  document.getElementById(`order-status-img-${orderNo}`).src = 'assets/cancelled.png';
-  document.getElementById(`order-status-text-${orderNo}`).innerText = 'Order Cancelled';
+  const btn = document.getElementById(`cancel-btn-${n}`);
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.remove("btn-danger");
+    btn.classList.add("btn-secondary");
+    btn.innerText = "Cancelled";
+  }
 
-  console.log(`Order ${orderNo} cancelled`);
+  console.log("Order cancelled:", n);
 }
