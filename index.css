@@ -1,0 +1,16 @@
+
+.banner{
+   background-color:rgba(67, 178, 218,0.5)
+}
+
+.menu-card img {
+        height: 110px;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 6px;
+      }
+  .basket {
+        position: sticky;
+        top: 20px;
+        background: #fff;
+      }
